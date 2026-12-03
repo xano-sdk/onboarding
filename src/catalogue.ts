@@ -14,18 +14,26 @@
 import type { CatalogueEntry } from "./protocol.js";
 
 /**
- * Where the catalogue lives. The same host and the same override the SDK's
- * `marketplace list` reads, so the two can never disagree about which
- * catalogue is "the" catalogue.
+ * Where the catalogue lives: the file on Xano's CDN that the SDK's
+ * `marketplace list` reads, published from the Xano Release Manager on every
+ * catalogue change. The same file and the same override as the SDK, so the two
+ * can never disagree about which catalogue is "the" catalogue.
  */
-const DEFAULT_BASE_URL = "https://xare-rvr8-mnnt.dev.xano.io";
+const DEFAULT_CATALOGUE_URL = "https://cdn.xano.com/releases/marketplace/index.json";
 
 /** Bound the read so a stalled catalogue cannot hang onboarding before it starts. */
 const TIMEOUT_MS = 15_000;
 
-function baseUrl(): string {
-  const override = process.env.XANOSDK_MARKETPLACE_URL;
-  return override !== undefined && override !== "" ? override : DEFAULT_BASE_URL;
+/**
+ * The URL to read, decided as the SDK decides it: unset is the CDN file, a URL
+ * whose path ends in `.json` is a catalogue file, and anything else is a Xano
+ * workspace serving the catalogue route.
+ */
+export function catalogueEndpoint(override = process.env.XANOSDK_MARKETPLACE_URL): string {
+  const value = override?.trim();
+  if (value === undefined || value === "") return DEFAULT_CATALOGUE_URL;
+  if (/\.json$/i.test(value.replace(/[?#].*$/, ""))) return value;
+  return `${value.replace(/\/+$/, "")}/api:marketplace/plugins`;
 }
 
 /** Coerce whatever a field holds to a string, so nothing renders `undefined`. */
@@ -65,6 +73,8 @@ function includes(value: unknown): CatalogueEntry["includes"] {
 /** Project one catalogue record. Returns null for a row we cannot install. */
 function project(raw: unknown): CatalogueEntry | null {
   const row = raw as Record<string, unknown>;
+  // A withdrawn listing is not offered, as the SDK's `marketplace list` does not offer it.
+  if (row.listed === false) return null;
   const npmPackage = str(row.npm_package);
   // The package name IS the install argument. A row without one is unusable,
   // and showing it would produce a card whose only action fails.
@@ -97,7 +107,7 @@ export async function fetchCatalogue(): Promise<{
   entries: CatalogueEntry[];
   error: string | null;
 }> {
-  const endpoint = `${baseUrl()}/api:marketplace/plugins`;
+  const endpoint = catalogueEndpoint();
   try {
     const res = await fetch(endpoint, {
       headers: { accept: "application/json" },
