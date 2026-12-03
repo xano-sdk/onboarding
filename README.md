@@ -97,7 +97,8 @@ network guarantee, which is also why the framework logos are inlined.
 
 ### The plugins step is a marketplace
 
-Modules come from `GET /api:marketplace/plugins`, never from a list baked into
+Modules come from the marketplace catalogue on Xano's CDN
+(`https://cdn.xano.com/releases/marketplace/index.json`), never from a list baked into
 this package — one published tomorrow appears without a release of onboarding.
 That is also why the step is built for a catalogue far larger than today's:
 cards three to a row rather than full-width rows, search across everything a
@@ -182,11 +183,12 @@ finishes.
 
 ## Adding a module to the picker
 
-Nothing here. The picker renders whatever
-`GET /api:marketplace/plugins` returns, so a newly published module appears
-without a release of this package. Point it at a different catalogue with
-`XANOSDK_MARKETPLACE_URL`, the same variable the SDK's `marketplace` commands
-read.
+Nothing here. The picker renders whatever the catalogue file on Xano's CDN
+lists, published from the Xano Release Manager, so a newly published module
+appears without a release of this package. Point it at a different catalogue
+with `XANOSDK_MARKETPLACE_URL`, the same variable the SDK's `marketplace`
+commands read: a `.json` URL is a catalogue file, and any other URL a Xano
+workspace serving `GET /api:marketplace/plugins`.
 
 ## License
 
